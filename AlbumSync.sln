@@ -4,6 +4,8 @@ VisualStudioVersion = 18.1.11304.174 d18.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ImmichAlbumSync", "AlbumSync\ImmichAlbumSync.csproj", "{14064360-F29A-CAE4-337E-245F1B50564C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ImmichAlbumSync.Tests", "AlbumSync.Tests\ImmichAlbumSync.Tests.csproj", "{0AB41D79-DD6A-48BA-9695-36B8428A29E8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{14064360-F29A-CAE4-337E-245F1B50564C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{14064360-F29A-CAE4-337E-245F1B50564C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{14064360-F29A-CAE4-337E-245F1B50564C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0AB41D79-DD6A-48BA-9695-36B8428A29E8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0AB41D79-DD6A-48BA-9695-36B8428A29E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0AB41D79-DD6A-48BA-9695-36B8428A29E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0AB41D79-DD6A-48BA-9695-36B8428A29E8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
