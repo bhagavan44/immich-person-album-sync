@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using System.Linq;
+using System.Net.Http.Json;
 using ImmichAlbumSync.Auth;
 using ImmichAlbumSync.Models;
 
@@ -28,10 +28,16 @@ public class ImmichClient(HttpClient http)
     {
         var json = await http.GetStringAsync($"/api/albums/{albumId}");
         using var doc = JsonDocument.Parse(json);
-        return doc.RootElement.GetProperty("assets")
-            .EnumerateArray()
-            .Select(x => x.GetProperty("id").GetString()!)
-            .ToHashSet();
+        if (doc.RootElement.TryGetProperty("assets", out var assets))
+        {
+            return assets.EnumerateArray()
+                .Select(x => x.GetProperty("id").GetString()!)
+                .ToHashSet();
+        }
+
+        // Immich v3 omits assets from the album details response.
+        var assetIds = await SearchAssetIds("albumIds", [albumId]);
+        return assetIds.ToHashSet();
     }
 
     public async Task AddAssets(string albumId, IEnumerable<string> ids)
@@ -46,42 +52,52 @@ public class ImmichClient(HttpClient http)
 
     public async Task<List<PersonAsset>> SearchByPersonIds(IEnumerable<string> personIds)
     {
-        var results = new List<PersonAsset>();
-        string? page = "1";
+        var assetIds = await SearchAssetIds("personIds", personIds.ToArray());
+        return assetIds.Select(id => new PersonAsset(AssetId: id, Confidence: 1.0)).ToList();
+    }
 
-        while (!string.IsNullOrEmpty(page))
+    private async Task<List<string>> SearchAssetIds(string filter, string[] ids)
+    {
+        const string path = "/api/search/metadata";
+        var results = new List<string>();
+        var page = 1;
+
+        while (true)
         {
-            var payload = JsonSerializer.Serialize(new { personIds = personIds.ToList(), page });
-            var res = await http.PostAsync(
-                "/api/search/metadata",
-                new StringContent(payload, Encoding.UTF8, "application/json")
-            );
-            res.EnsureSuccessStatusCode();
+            using var res = await http.PostAsJsonAsync(path, new Dictionary<string, object>
+            {
+                [filter] = ids,
+                ["page"] = page
+            });
+            if (!res.IsSuccessStatusCode)
+            {
+                throw new HttpRequestException(
+                    $"Immich POST {path} with {filter} on page {page} failed with HTTP {(int)res.StatusCode}.",
+                    null,
+                    res.StatusCode);
+            }
 
             var json = await res.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
-
             var assetsElement = doc.RootElement.GetProperty("assets");
+            results.AddRange(assetsElement.GetProperty("items").EnumerateArray()
+                .Select(x => x.GetProperty("id").GetString()!));
 
-            var items = assetsElement
-                .GetProperty("items")
-                .EnumerateArray()
-                .Select(x => new PersonAsset(
-                    AssetId: x.GetProperty("id").GetString()!,
-                    Confidence: 1.0 // Search results are already filtered
-                ))
-                .ToList();
+            if (!assetsElement.TryGetProperty("nextPage", out var nextPage) ||
+                nextPage.ValueKind == JsonValueKind.Null ||
+                (nextPage.ValueKind == JsonValueKind.String && nextPage.GetString() == ""))
+            {
+                return results;
+            }
 
-            results.AddRange(items);
+            // Immich can return a string even though the request requires an integer.
+            if (!int.TryParse(nextPage.ToString(), out var nextPageNumber) || nextPageNumber <= page)
+            {
+                throw new JsonException($"Immich returned an invalid next page after page {page}.");
+            }
 
-            var nextPage = assetsElement.TryGetProperty("nextPage", out var nextPageProp) && nextPageProp.ValueKind == JsonValueKind.String
-                ? nextPageProp.GetString()
-                : null;
-
-            page = nextPage;
+            page = nextPageNumber;
         }
-
-        return results;
     }
 
     // Returns a sequence of (Id, Name) tuples for people
@@ -99,7 +115,6 @@ public class ImmichClient(HttpClient http)
 
             // API returns { "people": [...], "hasNextPage": bool, "total": int, "hidden": int }
             var peopleArray = doc.RootElement.GetProperty("people");
-
             var people = peopleArray.EnumerateArray()
                 .Select(el =>
                 {
@@ -165,3 +180,4 @@ public class ImmichClient(HttpClient http)
             .ToList();
     }
 }
+
