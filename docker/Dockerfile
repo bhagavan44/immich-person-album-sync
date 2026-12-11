@@ -5,7 +5,7 @@ COPY AlbumSync/ .
 RUN dotnet publish -c Release -o /app
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-alpine
 WORKDIR /app
 COPY --from=builder /app .
 COPY AlbumSync/appsettings.json /app/appsettings.json
