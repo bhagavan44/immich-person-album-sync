@@ -1,5 +1,5 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS builder
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS builder
 WORKDIR /build
 COPY AlbumSync/ .
 RUN dotnet publish -c Release -o /app
